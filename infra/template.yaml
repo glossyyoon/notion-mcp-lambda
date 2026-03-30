@@ -1,0 +1,57 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Notion MCP Server for Amazon Q Business Integration
+  Lambda Function URL을 통해 Streamable HTTP MCP 프로토콜을 제공합니다.
+
+Parameters:
+  NotionApiKey:
+    Type: String
+    NoEcho: true
+    Description: Notion Internal Integration Token (secret_xxx...)
+
+  NotionApiVersion:
+    Type: String
+    Default: '2022-06-28'
+    Description: Notion API 버전
+
+Globals:
+  Function:
+    Timeout: 60
+    Runtime: python3.12
+    MemorySize: 256
+
+Resources:
+
+  # ─── Lambda 함수 ───
+  NotionMcpFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: notion-mcp-server
+      Handler: index.handler
+      CodeUri: ../lambda_function/
+      Description: Notion MCP Server for Amazon Q
+      Environment:
+        Variables:
+          NOTION_API_KEY: !Ref NotionApiKey
+          NOTION_API_VERSION: !Ref NotionApiVersion
+      FunctionUrlConfig:
+        AuthType: NONE
+      Policies:
+        - CloudWatchLogsFullAccess
+
+  # ─── CloudWatch 로그 그룹 ───
+  NotionMcpLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${NotionMcpFunction}
+      RetentionInDays: 14
+
+Outputs:
+  McpServerEndpoint:
+    Description: MCP Server Endpoint URL (Amazon Q 통합 설정에 사용)
+    Value: !GetAtt NotionMcpFunctionUrl.FunctionUrl
+
+  FunctionArn:
+    Description: Lambda Function ARN
+    Value: !GetAtt NotionMcpFunction.Arn
